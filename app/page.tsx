@@ -57,9 +57,14 @@ export default function Home() {
     }
   }
 
-  // Placeholder until Part 3 adds the real sample statement
-  function startSample() {
-    start(new File(["%PDF-1.4"], "sample.pdf", { type: "application/pdf" }));
+  async function startSample() {
+    try {
+      const response = await fetch("/sample-statement.pdf");
+      if (!response.ok) throw new Error("Sample missing");
+      await start(new File([await response.blob()], "sample-statement.pdf"));
+    } catch {
+      setError("Couldn't load the sample statement. Please try again.");
+    }
   }
 
   return (
