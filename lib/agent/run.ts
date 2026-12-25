@@ -1,7 +1,7 @@
 import type { StreamEvent } from "../types";
 import { extractSubscriptions, UnreadableError } from "./extract";
 import { GeminiError } from "./gemini";
-import { researchOffers } from "./loop";
+import { findCancelPages, researchOffers } from "./loop";
 import { totalSavings } from "./tools";
 
 const TIME_LIMIT_MS = 100_000;
@@ -40,6 +40,7 @@ export async function runAudit(
     const finished =
       subscriptions.length === 0 ||
       (await researchOffers(subscriptions, emit, signal));
+    await findCancelPages(subscriptions, emit, signal);
     emit({
       type: "result",
       data: {
