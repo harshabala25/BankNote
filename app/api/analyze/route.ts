@@ -1,5 +1,5 @@
 import { MAX_PDF_BYTES, TOO_LARGE_MESSAGE } from "@/lib/limits";
-import { mockEvents } from "@/lib/mock";
+import { runAudit } from "@/lib/agent/run";
 import type { StreamEvent } from "@/lib/types";
 
 // Room for the multipart headers around the file itself
@@ -9,6 +9,8 @@ function fail(message: string, status: number): Response {
   const event: StreamEvent = { type: "error", message };
   return Response.json(event, { status });
 }
+
+export const maxDuration = 120;
 
 export async function POST(request: Request): Promise<Response> {
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
@@ -32,21 +34,17 @@ export async function POST(request: Request): Promise<Response> {
     return fail("That isn't a PDF. Upload a PDF statement.", 415);
   }
 
-  const received: StreamEvent = {
-    type: "status",
-    message: `Received your PDF (${Math.ceil(file.size / 1024)} KB)`,
-  };
+  const pdfBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      // Fake events with a delay until the real agent exists
-      for (const event of [received, ...mockEvents]) {
+      const emit = (event: StreamEvent) => {
         if (request.signal.aborted) return;
         controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      }
-      controller.close();
+      };
+      await runAudit(pdfBase64, emit, request.signal);
+      if (!request.signal.aborted) controller.close();
     },
   });
 
