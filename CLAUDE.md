@@ -73,7 +73,7 @@ Accounts, saved history, bank connections (Plaid etc.), payments.
 - Build: Next.js project, upload box, sample button, activity log and results cards using mock data; `lib/types.ts`.
 - Check: the full screen flow renders with fake results.
 
-### [ ] Part 2: Upload and streaming
+### [x] Part 2: Upload and streaming
 - Build: `route.ts` with file type and size checks, fake status events, and the UI reading the stream.
 - Check: uploading a PDF shows live events, then a mock result; bad files show a friendly error.
 

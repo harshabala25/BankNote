@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityLog } from "@/components/ActivityLog";
 import { Results } from "@/components/Results";
 import { UploadBox } from "@/components/UploadBox";
-import { mockEvents } from "@/lib/mock";
+import { analyzeStatement } from "@/lib/analyze-client";
+import { MAX_PDF_BYTES, TOO_LARGE_MESSAGE } from "@/lib/limits";
 import type { AuditResult, StreamEvent } from "@/lib/types";
 
 export default function Home() {
@@ -12,9 +13,9 @@ export default function Home() {
   const [result, setResult] = useState<AuditResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
-  const timers = useRef<number[]>([]);
+  const request = useRef<AbortController | null>(null);
 
-  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  useEffect(() => () => request.current?.abort(), []);
 
   function handleEvent(event: StreamEvent) {
     switch (event.type) {
@@ -32,15 +33,33 @@ export default function Home() {
     }
   }
 
-  // Mock run: plays fake events on a timer. The file is not read or sent yet.
-  function start() {
+  async function start(file: File) {
     setMessages([]);
     setResult(null);
     setError(null);
+
+    if (file.size > MAX_PDF_BYTES) {
+      setError(TOO_LARGE_MESSAGE);
+      return;
+    }
+
     setRunning(true);
-    timers.current = mockEvents.map((event, i) =>
-      window.setTimeout(() => handleEvent(event), (i + 1) * 600),
-    );
+    request.current = new AbortController();
+    const { signal } = request.current;
+    try {
+      await analyzeStatement(file, handleEvent, signal);
+    } catch {
+      if (signal.aborted) return;
+      handleEvent({
+        type: "error",
+        message: "Something went wrong. Please try again.",
+      });
+    }
+  }
+
+  // Placeholder until Part 3 adds the real sample statement
+  function startSample() {
+    start(new File(["%PDF-1.4"], "sample.pdf", { type: "application/pdf" }));
   }
 
   return (
@@ -51,7 +70,7 @@ export default function Home() {
           Find the subscriptions on your statement and what you could save.
         </p>
       </header>
-      <UploadBox disabled={running} onFile={start} onSample={start} />
+      <UploadBox disabled={running} onFile={start} onSample={startSample} />
       {messages.length > 0 && <ActivityLog messages={messages} />}
       {error && (
         <p role="alert" className="text-red-600">
