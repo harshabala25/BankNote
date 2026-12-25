@@ -69,7 +69,7 @@ Accounts, saved history, bank connections (Plaid etc.), payments.
 
 ## Build parts
 
-### [ ] Part 1: Setup and UI shell
+### [x] Part 1: Setup and UI shell
 - Build: Next.js project, upload box, sample button, activity log and results cards using mock data; `lib/types.ts`.
 - Check: the full screen flow renders with fake results.
 
