@@ -47,7 +47,9 @@ export function SubscriptionCard({
             <p className="text-sm text-zinc-500">Eligibility required</p>
           )}
           <p className="font-medium">
-            Saves {formatUsd(subscription.annualSavings)}/year
+            {offer.monthlyPrice === null
+              ? "Not counted in savings"
+              : `Saves ${formatUsd(subscription.annualSavings)}/year`}
           </p>
         </div>
       ) : (
