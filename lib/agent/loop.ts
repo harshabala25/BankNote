@@ -1,5 +1,11 @@
 import type { StreamEvent, Subscription } from "../types";
-import { generate, type Content, type FunctionCall, type Part } from "./gemini";
+import {
+  GeminiError,
+  generate,
+  type Content,
+  type FunctionCall,
+  type Part,
+} from "./gemini";
 import { AGENT_PROMPT } from "./prompts";
 import {
   calculateSavings,
@@ -32,6 +38,7 @@ export async function researchOffers(
   const searches: SearchResult[] = [];
   let searchCount = 0;
   let invalidReports = 0;
+  let outOfQuota = false;
   let iteration = 0;
 
   async function runTool(call: FunctionCall): Promise<Part> {
@@ -49,6 +56,7 @@ export async function researchOffers(
           response = { ...result };
         } catch (error) {
           if (signal.aborted) throw error;
+          outOfQuota ||= error instanceof GeminiError && error.status === 429;
           response = { error: "Search failed" };
         }
       }
@@ -92,9 +100,21 @@ export async function researchOffers(
         parts.push(await runTool(call));
       }
       contents.push({ role: "user", parts });
+      if (outOfQuota) {
+        emit({
+          type: "status",
+          message: "Web search is over its quota, so prices can't be verified",
+        });
+        return false;
+      }
       if (invalidReports > 1) return false;
     }
-  } catch {
+  } catch (error) {
+    // Status code only: never log statement text or contents
+    console.error(
+      "Research stopped",
+      error instanceof GeminiError ? error.status : "",
+    );
     // Keep whatever was verified before the failure or time limit
     return false;
   }
