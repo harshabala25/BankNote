@@ -25,7 +25,7 @@ export function SubscriptionCard({
   return (
     <article className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
       <div className="flex items-start justify-between gap-4">
-        <h3 className="font-semibold">{merchant}</h3>
+        <h3 className="min-w-0 font-semibold break-words">{merchant}</h3>
         <p className="whitespace-nowrap">{formatUsd(monthlyPrice)}/mo</p>
       </div>
       <p className="text-sm text-zinc-500">Confidence: {confidence}</p>
@@ -47,7 +47,9 @@ export function SubscriptionCard({
             <p className="text-sm text-zinc-500">Eligibility required</p>
           )}
           <p className="font-medium">
-            Saves {formatUsd(subscription.annualSavings)}/year
+            {offer.monthlyPrice === null
+              ? "Not counted in savings"
+              : `Saves ${formatUsd(subscription.annualSavings)}/year`}
           </p>
         </div>
       ) : (

@@ -16,7 +16,7 @@ export function UploadBox({ disabled, onFile, onSample }: UploadBoxProps) {
           const file = e.dataTransfer.files[0];
           if (file && !disabled) onFile(file);
         }}
-        className={`w-full rounded-xl border-2 border-dashed border-zinc-300 p-10 text-center focus-within:border-emerald-600 dark:border-zinc-700 ${
+        className={`w-full rounded-xl border-2 border-dashed border-zinc-300 p-6 text-center sm:p-10 focus-within:border-emerald-600 dark:border-zinc-700 ${
           disabled ? "opacity-50" : "cursor-pointer hover:border-emerald-600"
         }`}
       >

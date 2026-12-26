@@ -68,7 +68,7 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-12">
+    <main className="mx-auto w-full max-w-2xl space-y-8 px-4 py-8 sm:py-12">
       <header className="text-center">
         <h1 className="text-3xl font-bold">BankNote</h1>
         <p className="mt-2 text-zinc-500">
@@ -76,7 +76,14 @@ export default function Home() {
         </p>
       </header>
       <UploadBox disabled={running} onFile={start} onSample={startSample} />
-      {messages.length > 0 && <ActivityLog messages={messages} />}
+      <p className="text-center text-sm text-zinc-500">
+        Your PDF is sent to Google&apos;s Gemini API for analysis, and service names
+        are searched with Tavily. BankNote doesn&apos;t store your PDF or cancel
+        anything for you.
+      </p>
+      {(running || messages.length > 0) && (
+        <ActivityLog messages={messages} running={running} />
+      )}
       {error && (
         <p role="alert" className="text-red-600">
           {error}
