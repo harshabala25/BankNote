@@ -77,8 +77,9 @@ export default function Home() {
       </header>
       <UploadBox disabled={running} onFile={start} onSample={startSample} />
       <p className="text-center text-sm text-zinc-500">
-        Your PDF is sent to Google&apos;s Gemini API for analysis. BankNote
-        doesn&apos;t store it. It never cancels anything for you.
+        Your PDF is sent to Google&apos;s Gemini API for analysis, and service names
+        are searched with Tavily. BankNote doesn&apos;t store your PDF or cancel
+        anything for you.
       </p>
       {(running || messages.length > 0) && (
         <ActivityLog messages={messages} running={running} />
