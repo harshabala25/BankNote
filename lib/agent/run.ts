@@ -1,6 +1,8 @@
 import type { StreamEvent } from "../types";
 import { extractSubscriptions, UnreadableError } from "./extract";
 import { GeminiError } from "./gemini";
+import { findCancelPages, researchOffers } from "./loop";
+import { totalSavings } from "./tools";
 
 const TIME_LIMIT_MS = 100_000;
 
@@ -35,9 +37,17 @@ export async function runAudit(
       type: "status",
       message: `Found ${subscriptions.length} recurring charge(s)`,
     });
+    const finished =
+      subscriptions.length === 0 ||
+      (await researchOffers(subscriptions, emit, signal));
+    await findCancelPages(subscriptions, emit, signal);
     emit({
       type: "result",
-      data: { subscriptions, totalAnnualSavings: 0, partial: false },
+      data: {
+        subscriptions,
+        totalAnnualSavings: totalSavings(subscriptions),
+        partial: !finished,
+      },
     });
   } catch (error) {
     // Status code only: never log statement text or contents

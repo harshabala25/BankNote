@@ -43,29 +43,46 @@ export async function generate(
   signal: AbortSignal,
 ): Promise<Candidate> {
   const key = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL;
-  if (!key || !model) throw new GeminiError("Gemini is not configured", 0);
+  // Comma-separated: later models take over when one is busy or out of quota
+  const models = (process.env.GEMINI_MODEL ?? "")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+  if (!key || models.length === 0) {
+    throw new GeminiError("Gemini is not configured", 0);
+  }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(body),
-      signal,
-    });
+  let status = 503;
+  for (const model of [...models, ...models]) {
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
+        },
+      );
+    } catch (error) {
+      if (signal.aborted) throw error;
+      status = 503;
+      continue;
+    }
     if (response.ok) {
       const data = (await response.json()) as { candidates?: Candidate[] };
       const candidate = data.candidates?.[0];
       if (!candidate) throw new GeminiError("Gemini returned nothing", 502);
       return candidate;
     }
-    // One retry for busy or rate-limited responses
-    if (attempt > 0 || ![429, 500, 503].includes(response.status)) {
-      throw new GeminiError("Gemini request failed", response.status);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    status = response.status;
+    if (![429, 500, 503].includes(status)) break;
   }
+  throw new GeminiError("Gemini request failed", status);
 }
 
 export function textOf(candidate: Candidate): string {
